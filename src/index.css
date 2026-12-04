@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@import "@fontsource-variable/montserrat";
+
+@theme {
+  --font-sans: "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Color de acento: cambiar solo aquí. */
+  --color-accent: #d4ff2a;
+  --color-ink: #000000;
+  --color-panel: #111111;
+  --color-line: #262626;
+  --color-muted: #9a9a9a;
+}
+
+html, body { background: var(--color-ink); color: #fff; }
+body {
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+input[type="search"]::-webkit-search-cancel-button { display: none; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: none } }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0 } 70% { transform: scale(1.08) } 100% { transform: scale(1); opacity: 1 } }
+@keyframes flash { 0%, 100% { background-color: transparent } 30% { background-color: color-mix(in oklab, var(--color-accent) 22%, transparent) } }
+@keyframes pulse-dot { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+
+.anim-rise { animation: rise .32s cubic-bezier(.2,.8,.2,1) both }
+.anim-fade { animation: fade .2s ease-out both }
+.anim-pop { animation: pop .45s cubic-bezier(.2,.8,.2,1) both }
+.anim-flash { animation: flash 2.4s ease-out 2 }
+.anim-pulse { animation: pulse-dot 1.6s ease-in-out infinite }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise, .anim-fade, .anim-pop, .anim-flash, .anim-pulse { animation: none }
+}
