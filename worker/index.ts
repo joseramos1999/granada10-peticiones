@@ -23,7 +23,10 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
 
     if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
-      return Response.json({ error: 'not_configured', detail: 'Faltan SUPABASE_URL o SUPABASE_SECRET_KEY' }, { status: 503 })
+      // Solo nombres, nunca valores: ayuda a ver qué variable falta en Cloudflare.
+      const missing = (['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'PANEL_PASSWORD'] as const).filter((k) => !env[k])
+      const present = Object.keys(env).filter((k) => k !== 'ASSETS')
+      return Response.json({ error: 'not_configured', missing, present }, { status: 503 })
     }
     if (env.DEEZER_API_BASE) setDeezerBase(env.DEEZER_API_BASE)
     store ??= new SupabaseStore(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY)
