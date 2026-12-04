@@ -45,3 +45,36 @@ export interface PeticionResponse {
   track?: Track
   cooldownEndsAt?: number | null
 }
+
+// ---- Panel de DJs -------------------------------------------------------
+
+export interface BlacklistEntry {
+  id: string
+  tipo: 'cancion' | 'artista'
+  valor: string // song_key o artista en minúsculas
+  etiqueta: string
+}
+
+export interface RecentRequest extends Track {
+  key: string
+  at: number
+}
+
+export interface NightActivity {
+  total: number
+  devices: number
+  recent: RecentRequest[]
+}
+
+export interface DjResponse extends NightStatus, NightActivity {
+  serverNow: number
+  ranking: RankingEntry[]
+}
+
+export interface StatsResponse {
+  desde: string
+  hasta: string
+  total: number
+  nights: { nightId: string; total: number; devices: number }[]
+  top: (RankingEntry & { nights: number })[]
+}

@@ -20,9 +20,19 @@ export function songKey(t: { title: string; artist: string }): string {
   return `${tidy(artist)}|${tidy(title)}`
 }
 
-/** Sube los resultados cuyo artista aparece en la búsqueda ("danza kuduro don omar"). */
-export function rerank<T extends { artist: string }>(query: string, tracks: T[]): T[] {
+/**
+ * Sube los resultados cuando la búsqueda es "título + artista" ("danza kuduro don omar").
+ * Solo si, quitando el artista, lo que queda está en el título: así "gasolina" no sube
+ * canciones de un artista que se llame Gasolina.
+ */
+export function rerank<T extends { title: string; artist: string }>(query: string, tracks: T[]): T[] {
   const q = ` ${tidy(fold(query))} `
-  const hit = (t: T) => q.includes(` ${tidy(fold(t.artist))} `)
+  const hit = (t: T) => {
+    const artist = ` ${tidy(fold(t.artist))} `
+    if (artist.trim() === '' || !q.includes(artist)) return false
+    const rest = q.replace(artist, ' ').trim().split(' ').filter(Boolean)
+    const title = tidy(fold(t.title))
+    return rest.length > 0 && rest.every((w) => title.includes(w))
+  }
   return [...tracks.filter(hit), ...tracks.filter((t) => !hit(t))]
 }

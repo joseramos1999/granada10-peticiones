@@ -1,7 +1,12 @@
 import { rerank } from '../shared/song'
 import type { Track } from '../shared/types'
 
-const API = 'https://api.deezer.com'
+let API = 'https://api.deezer.com'
+
+/** Solo para pruebas locales: redirige las llamadas a Deezer. */
+export function setDeezerBase(url: string) {
+  API = url.replace(/\/$/, '')
+}
 const TTL = 10 * 60_000
 
 interface DeezerTrack {

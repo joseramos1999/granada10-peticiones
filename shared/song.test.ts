@@ -26,8 +26,19 @@ describe('songKey', () => {
 describe('rerank', () => {
   it('prioriza el artista escrito en la búsqueda, sin perder el resto', () => {
     const r = rerank('danza kuduro don omar', [
-      { artist: 'Don Lore V' }, { artist: 'Don Omar' }, { artist: 'Lucenzo' },
+      { title: 'Danza Kuduro (Original Mix)', artist: 'Don Lore V' },
+      { title: 'Danza Kuduro', artist: 'Don Omar' },
+      { title: 'Danza Kuduro', artist: 'Lucenzo' },
     ])
     expect(r.map((t) => t.artist)).toEqual(['Don Omar', 'Don Lore V', 'Lucenzo'])
+  })
+
+  it('no sube un artista que se llama como la canción buscada', () => {
+    const r = rerank('gasolina', [
+      { title: 'This Time of Year', artist: 'Gasolina' },
+      { title: 'Gasolina', artist: 'Daddy Yankee' },
+    ])
+    expect(r[0].artist).toBe('Gasolina') // se respeta el orden de Deezer
+    expect(rerank('gasolina daddy yankee', r)[0].artist).toBe('Daddy Yankee')
   })
 })

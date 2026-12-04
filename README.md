@@ -25,7 +25,21 @@ Detrás de un proxy, añade `NODE_USE_ENV_PROXY=1` para que el servidor llegue a
 - `src/i18n.tsx` — todos los textos (ES/EN).
 - `server/` — lógica del servidor (horario, Deezer, reglas de petición).
 
-## Pendiente (fase 2)
-- Base de datos Supabase y despliegue en Cloudflare Pages.
-- Vista DJ de solo lectura y página de ajustes (lista negra, estadísticas).
-- Borrado automático del identificador de móvil a los 30 días.
+## Panel de DJs
+- `/dj` — vista de cabina de solo lectura: ranking, últimas peticiones, total de peticiones y móviles. Se actualiza cada 10 s y puede mantener la pantalla encendida.
+- `/ajustes` — lista negra (canciones y artistas) y estadísticas (30 días, 3 meses, 1 año, todo).
+- Contraseña en la variable `PANEL_PASSWORD` (en desarrollo: `granada10`).
+
+## Arquitectura
+- Web: Vite + React (`src/`), archivos estáticos servidos por Cloudflare.
+- Servidor: Cloudflare Worker (`worker/index.ts`) → `server/handlers.ts`.
+- Base de datos: Supabase/Postgres (`supabase/schema.sql`), accedida solo desde el servidor con la clave secreta.
+
+Publicación: ver [DESPLIEGUE.md](DESPLIEGUE.md).
+
+## Probar el Worker en local
+```bash
+# .dev.vars (no se sube a GitHub):
+# SUPABASE_URL=...  SUPABASE_SECRET_KEY=...  PANEL_PASSWORD=...
+npm run preview:worker
+```

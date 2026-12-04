@@ -32,5 +32,10 @@ async function seed() {
 
 export async function handle(req: Request) {
   if (process.env.G10_SEED === '1') await (g.__g10seeded ??= seed())
-  return handleApi(req, { store, forceOpen, now: fixedNow ? () => fixedNow : undefined })
+  return handleApi(req, {
+    store,
+    forceOpen,
+    now: fixedNow ? () => fixedNow : undefined,
+    panelPassword: process.env.G10_PANEL_PASSWORD ?? 'granada10',
+  })
 }

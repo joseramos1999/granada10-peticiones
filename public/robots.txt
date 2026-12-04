@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /dj
+Disallow: /ajustes
+Disallow: /api/

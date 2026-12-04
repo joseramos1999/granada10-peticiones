@@ -15,7 +15,7 @@ const CLOSED = Date.parse('2026-12-04T12:00:00Z')
 
 let store: MemoryStore
 let clock: number
-const deps = () => ({ store, now: () => clock, lookup: async (id: string) => tracks[id] ?? null, search: async () => Object.values(tracks) })
+const deps = () => ({ store, panelPassword: 'clave-dj', now: () => clock, lookup: async (id: string) => tracks[id] ?? null, search: async () => Object.values(tracks) })
 
 async function call(path: string, init: RequestInit & { device?: string } = {}) {
   const headers = new Headers(init.headers)
@@ -29,9 +29,9 @@ const pedir = (trackId: string, device: string) =>
 const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
 
-beforeEach(() => {
+beforeEach(async () => {
   store = new MemoryStore()
-  store.list = { trackIds: [], artists: ['vetado'] }
+  await store.addBlacklist({ tipo: 'artista', valor: 'vetado', etiqueta: 'Vetado' })
   clock = OPEN
 })
 
@@ -94,5 +94,75 @@ describe('API', () => {
   it('ignora ids que no son de Deezer', async () => {
     expect((await pedir('<script>', A)).status).toBe(400)
     expect((await pedir('999', A)).status).toBe(404)
+  })
+})
+
+describe('panel de DJs', () => {
+  const panel = (path: string, init: RequestInit = {}, cookie = '') =>
+    handleApi(
+      new Request('https://x.test/api/panel/' + path, {
+        ...init,
+        headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+      }),
+      deps(),
+    ).then(async (r) => ({ status: r!.status, body: await r!.json(), cookie: r!.headers.get('set-cookie') }))
+
+  async function login() {
+    const r = await panel('login', { method: 'POST', body: JSON.stringify({ password: 'clave-dj' }) })
+    return r.cookie!.split(';')[0]
+  }
+
+  it('pide contraseña y la comprueba', async () => {
+    expect((await panel('noche')).status).toBe(401)
+    expect((await panel('login', { method: 'POST', body: JSON.stringify({ password: 'mal' }) })).status).toBe(401)
+    const cookie = await login()
+    expect(cookie).toMatch(/^g10panel=\d+\./)
+    expect((await panel('noche', {}, cookie)).status).toBe(200)
+    expect((await panel('noche', {}, cookie.replace(/.$/, 'x'))).status).toBe(401)
+  })
+
+  it('la sesión caduca a los 30 días', async () => {
+    const cookie = await login()
+    clock += 31 * 86_400_000
+    expect((await panel('noche', {}, cookie)).status).toBe(401)
+  })
+
+  it('muestra la actividad de la noche', async () => {
+    await pedir('1', A)
+    clock += 60_000
+    await pedir('2', B)
+    const r = await panel('noche', {}, await login())
+    expect(r.body).toMatchObject({ open: true, total: 2, devices: 2 })
+    expect(r.body.recent[0].id).toBe('2')
+    expect(r.body.ranking).toHaveLength(2)
+  })
+
+  it('vetar una canción bloquea todas sus versiones y la quita del ranking', async () => {
+    const cookie = await login()
+    await pedir('1', A)
+    await panel('lista-negra', { method: 'POST', body: JSON.stringify({ tipo: 'cancion', trackId: '1' }) }, cookie)
+    expect((await pedir('4', B)).body.error).toBe('blocked')
+    expect((await call('ranking')).body.entries).toHaveLength(0)
+
+    const list = (await panel('lista-negra', {}, cookie)).body.entries
+    expect(list.map((e: { etiqueta: string }) => e.etiqueta)).toEqual(['Uno — Artista A', 'Vetado'])
+    await panel('lista-negra?id=' + list[0].id, { method: 'DELETE' }, cookie)
+    expect((await pedir('4', B)).status).toBe(200)
+  })
+
+  it('las estadísticas cuentan noches y canciones', async () => {
+    await pedir('1', A)
+    clock += 86_400_000 // noche siguiente
+    await pedir('1', A)
+    await pedir('2', B)
+    const r = await panel('estadisticas?dias=30', {}, await login())
+    expect(r.body.total).toBe(3)
+    expect(r.body.nights.map((n: { nightId: string }) => n.nightId)).toEqual(['2026-12-04', '2026-12-03'])
+    expect(r.body.top[0]).toMatchObject({ id: '1', count: 2, nights: 2 })
+  })
+
+  it('sin contraseña configurada, el panel está desactivado', async () => {
+    const r = await handleApi(new Request('https://x.test/api/panel/noche'), { store })
+    expect(r!.status).toBe(503)
   })
 })
